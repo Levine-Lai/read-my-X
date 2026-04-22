@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>X Following 文件夹整理板</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #edf1f4;
+      --panel: rgba(252, 252, 250, 0.92);
+      --panel-strong: rgba(255, 255, 255, 0.98);
+      --ink: #18212b;
+      --muted: #5f6974;
+      --line: rgba(24, 33, 43, 0.1);
+      --shadow: 0 24px 80px rgba(22, 29, 37, 0.08);
+      --radius: 28px;
+      --card-radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: "Manrope", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(37, 99, 235, 0.12), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(239, 91, 56, 0.12), transparent 24%),
+        linear-gradient(180deg, #eff3f6 0%, #e8edf1 100%);
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(24, 33, 43, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(24, 33, 43, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+      opacity: 0.45;
+      mask-image: linear-gradient(180deg, rgba(0,0,0,0.8), transparent);
+    }
+
+    .app {
+      width: min(1680px, calc(100vw - 28px));
+      margin: 14px auto;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .sidebar,
+    .main {
+      background: var(--panel);
+      border: 1px solid rgba(24, 33, 43, 0.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: calc(100vh - 28px);
+      overflow: auto;
+    }
+
+    .sidebar-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 0.96;
+      letter-spacing: -0.05em;
+    }
+
+    .title-wrap p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .folder-tools {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(1px); }
+
+    .primary-btn {
+      padding: 12px 14px;
+      background: #18212b;
+      color: #f5f8fb;
+      box-shadow: 0 14px 30px rgba(24, 33, 43, 0.14);
+    }
+
+    .ghost-btn {
+      padding: 11px 13px;
+      background: rgba(24, 33, 43, 0.06);
+      color: var(--ink);
+    }
+
+    .folder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .folder-item {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      align-items: center;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.7);
+      border: 1px solid rgba(24, 33, 43, 0.08);
+      cursor: pointer;
+      transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .folder-item:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 32px rgba(24, 33, 43, 0.08);
+    }
+
+    .folder-item.active {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), 0 18px 34px rgba(24, 33, 43, 0.08);
+      background: linear-gradient(135deg, rgba(255,255,255,0.98), rgba(255,255,255,0.82));
+    }
+
+    .folder-item.drop-target {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: inset 0 0 0 2px var(--accent), 0 22px 40px rgba(24, 33, 43, 0.1);
+    }
+
+    .folder-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .folder-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent);
+      flex: 0 0 12px;
+    }
+
+    .folder-name {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .folder-count {
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(24, 33, 43, 0.06);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .folder-remove {
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(24, 33, 43, 0.05);
+      color: var(--muted);
+      border: 1px solid rgba(24, 33, 43, 0.08);
+      font-size: 16px;
+      line-height: 1;
+      padding: 0;
+      box-shadow: none;
+    }
+
+    .main {
+      padding: 18px;
+      min-height: calc(100vh - 28px);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .main-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .folder-hero h2 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 48px);
+      line-height: 0.94;
+      letter-spacing: -0.05em;
+    }
+
+    .folder-hero p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .search-wrap {
+      position: relative;
+      min-width: min(380px, 100%);
+      flex: 1 1 300px;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      border: 1px solid rgba(24, 33, 43, 0.09);
+      background: rgba(255,255,255,0.88);
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 14px 16px 14px 46px;
+      font: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .search-wrap input:focus {
+      border-color: rgba(37, 99, 235, 0.35);
+      box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.08);
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 17px;
+      height: 17px;
+      opacity: 0.55;
+    }
+
+    .stat-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .stat {
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.72);
+      border: 1px solid rgba(24, 33, 43, 0.07);
+      min-width: 140px;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      margin-top: 6px;
+      font-size: 28px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+
+    .empty {
+      padding: 36px 20px;
+      border-radius: 24px;
+      border: 1px dashed rgba(24, 33, 43, 0.16);
+      background: rgba(255,255,255,0.55);
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .card {
+      background: var(--panel-strong);
+      border-radius: var(--card-radius);
+      border: 1px solid rgba(24, 33, 43, 0.08);
+      box-shadow: 0 18px 40px rgba(24, 33, 43, 0.08);
+      overflow: hidden;
+      transition: transform 150ms ease, box-shadow 150ms ease;
+      cursor: grab;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 24px 46px rgba(24, 33, 43, 0.11);
+    }
+
+    .card.dragging {
+      opacity: 0.48;
+      transform: rotate(1.5deg);
+      cursor: grabbing;
+    }
+
+    .card-top {
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: start;
+      cursor: pointer;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+    }
+
+    .card-handle {
+      display: inline-block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .card-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(24, 33, 43, 0.06);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .card-chip::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .toggle {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      padding: 0;
+      background: rgba(24, 33, 43, 0.05);
+      color: var(--ink);
+      box-shadow: none;
+    }
+
+    .toggle svg {
+      width: 18px;
+      height: 18px;
+      transition: transform 150ms ease;
+    }
+
+    .card.open .toggle svg { transform: rotate(180deg); }
+
+    .card-detail {
+      display: none;
+      padding: 0 14px 14px;
+      border-top: 1px solid rgba(24, 33, 43, 0.07);
+      background: linear-gradient(180deg, rgba(24, 33, 43, 0.018), rgba(24, 33, 43, 0));
+    }
+
+    .card.open .card-detail { display: block; }
+
+    .card-detail p {
+      margin: 12px 0 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #33404d;
+      font-family: "Noto Serif SC", serif;
+      word-break: break-word;
+    }
+
+    .detail-grid {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .detail-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.8);
+      border: 1px solid rgba(24, 33, 43, 0.07);
+      font-size: 13px;
+      color: #405060;
+    }
+
+    .detail-item strong {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .profile-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      color: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .profile-link:hover { text-decoration: underline; }
+
+    .footer-note {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    @media (max-width: 1380px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 1080px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar,
+      .main {
+        position: static;
+        max-height: none;
+      }
+
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+      .main-top {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .app { width: min(100vw - 16px, 1680px); margin: 8px auto; }
+      .grid { grid-template-columns: 1fr; }
+      .actions { justify-content: stretch; }
+      .search-wrap { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <div class="title-wrap">
+          <h1>Following Folders</h1>
+          <p id="folderSummary">0 folders</p>
+        </div>
+        <button id="addFolderBtn" class="primary-btn" type="button">新增文件夹</button>
+      </div>
+      <div id="folderList" class="folder-list"></div>
+    </aside>
+
+    <section class="main">
+      <div class="main-top">
+        <div class="folder-hero">
+          <h2 id="activeFolderName">文件夹</h2>
+          <p id="activeFolderMeta">0 people</p>
+        </div>
+        <div class="actions">
+          <label class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10.5 18a7.5 7.5 0 1 1 5.3-2.2L21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <input id="searchInput" type="search" placeholder="搜索姓名 / @用户名 / bio" />
+          </label>
+          <button id="exportFolderBtn" class="primary-btn" type="button">导出当前文件夹 CSV</button>
+          <button id="resetBtn" class="ghost-btn" type="button">重置</button>
+        </div>
+      </div>
+
+      <div class="stat-bar">
+        <div class="stat">
+          <div class="stat-label">总人数</div>
+          <div id="totalCount" class="stat-value">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">当前文件夹</div>
+          <div id="folderCount" class="stat-value">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">搜索结果</div>
+          <div id="visibleCount" class="stat-value">0</div>
+        </div>
+      </div>
+
+      <div id="cardGrid" class="grid"></div>
+      <div class="footer-note">生成时间：2026-04-19 12:15</div>
+    </section>
+  </div>
+
+  <script>
+    const DEFAULT_FOLDERS = [{"id": "ai_circle", "label": "AI圈", "accent": "#ef5b38", "custom": false}, {"id": "team_official", "label": "球队官方", "accent": "#0f8c7a", "custom": false}, {"id": "sports_journalist", "label": "体育记者", "accent": "#2563eb", "custom": false}, {"id": "fpl", "label": "FPL", "accent": "#7c3aed", "custom": false}, {"id": "nba", "label": "NBA", "accent": "#ea580c", "custom": false}, {"id": "other", "label": "其他", "accent": "#64748b", "custom": false}];
+    const INITIAL_USERS = [{"id": 1, "screen_name": "EdmundBrack", "display_name": "Edmund Brack", "bio": "FIFA licensed football agent", "original_category": "AI / Tech", "original_subcategory": "AI Tools / Agent", "current_folder": "ai_circle", "reason": "命中 AI / agent / workspace 相关关键词", "profile_url": "https://x.com/EdmundBrack"}, {"id": 2, "screen_name": "genspark_ai", "display_name": "Genspark", "bio": "All-in-one AI workspace. Autopilot your busywork. Follow us: http:// mainfunc.ai/blog http:// discord.com/invite/CsAQ6F4 MPy …", "original_category": "AI / Tech", "original_subcategory": "AI Tools / Agent", "current_folder": "ai_circle", "reason": "命中 AI / agent / workspace 相关关键词", "profile_url": "https://x.com/genspark_ai"}, {"id": 3, "screen_name": "steipete", "display_name": "Peter Steinberger", "bio": "Polyagentmorous ClawFather. Came back from retirement to mess with AI and help a lobster take over the world @openclaw", "original_category": "AI / Tech", "original_subcategory": "AI Tools / Agent", "current_folder": "ai_circle", "reason": "命中 AI / agent / workspace 相关关键词", "profile_url": "https://x.com/steipete"}, {"id": 4, "screen_name": "aidanlising", "display_name": "Aidan", "bio": "Graphic designer. My design page is @aidandesigned (though I also post my stuff here)", "original_category": "Design / Creative", "original_subcategory": "Design / Creative", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/aidanlising"}, {"id": 5, "screen_name": "CameronDiro", "display_name": "Cam", "bio": "Editor & Videographer @MogulMoves", "original_category": "Gaming / Streaming", "original_subcategory": "Gaming / Creator", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/CameronDiro"}, {"id": 6, "screen_name": "robtFPL", "display_name": "Rob T", "bio": "Sharing market data to help with fantasy football decisions | FPL projections for @solioanalytics", "original_category": "Investing / Finance", "original_subcategory": "Investor / Finance", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/robtFPL"}, {"id": 7, "screen_name": "Benjwinst", "display_name": "Benj", "bio": "co-host @thebullensview http:// thebullensview.co.uk", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Benjwinst"}, {"id": 8, "screen_name": "BerenCross", "display_name": "Beren Cross", "bio": "Leeds United writer with @TheAthleticFC Facebook: http:// facebook.com/BerenCross89/", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/BerenCross"}, {"id": 9, "screen_name": "BlakeMurphyODC", "display_name": "Blake Murphy", "bio": "Raptors & Blue Jays analyst @Sportsnet . Host of Jays Talk Plus, co-host of The Raptors Show. Still a writer when it strikes. I'm just a constant headache.", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/BlakeMurphyODC"}, {"id": 10, "screen_name": "City_Xtra", "display_name": "City Xtra", "bio": "Multi-award winning #ManCity coverage: News, Quotes, Transfers, Live Match Commentary • Enquiries: contact@cityxtra.co.uk", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/City_Xtra"}, {"id": 11, "screen_name": "InStreetClothes", "display_name": "Jeff Stotts", "bio": "Owner of http:// InStreetClothes.com & Injury Analyst for SMART & @Rotowire , Certified Athletic Trainer, MAT, PES, CES", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/InStreetClothes"}, {"id": 12, "screen_name": "J_Tanswell", "display_name": "Jacob Tanswell", "bio": "Aston Villa writer for @TheAthleticFC | #AVFC | Email: jtanswell@theathletic.com Bluesky: https:// bsky.app/profile/jacob Subscribe here: https:// theathletic.com", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/J_Tanswell"}, {"id": 13, "screen_name": "jmthrivept", "display_name": "Jeff Mueller, PT, DPT", "bio": "Doctor of Physical Therapy. FF Injury Analyst @DestinationDevy ; Writer @DLFootball , @4for4football , @Betsperts", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/jmthrivept"}, {"id": 14, "screen_name": "jordandaviesj", "display_name": "Jordan Davies", "bio": "Reporter and Radio Host @DubaiEye1038FM", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/jordandaviesj"}, {"id": 15, "screen_name": "kayakaynak97", "display_name": "Kaya Kaynak", "bio": "Lead script writer @tifofootball_", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/kayakaynak97"}, {"id": 16, "screen_name": "KeithSmithNBA", "display_name": "Keith Smith", "bio": "Contributor to @spotrac @FrontOfficeShow Thoughts are mine not my employers! For inquiries/media requests: keithpsmith78@gmail.com", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/KeithSmithNBA"}, {"id": 17, "screen_name": "lauriewhitwell", "display_name": "Laurie Whitwell", "bio": "Journalist for @TheAthleticFC , covering Manchester United. Instagram: lauriewhitwell", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/lauriewhitwell"}, {"id": 18, "screen_name": "Pras_fpl", "display_name": "Pras", "bio": "@TheFPLWire | @OfficialFPL Show & Off the Bench podcast | @BBCSport Live Q&A | Pro-pundit on @FFScout | Partner and Co-Host @SolioAnalytics", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Pras_fpl"}, {"id": 19, "screen_name": "spbajko", "display_name": "Simon Bajkowski", "bio": "Chief Manchester City writer for the Manchester Evening News. DMs open. Author of The Blueprint, please buy it so I can retire", "original_category": "Media / Research", "original_subcategory": "Writer / Analyst / Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/spbajko"}, {"id": 20, "screen_name": "_pauljoyce", "display_name": "paul joyce", "bio": "The Times", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/_pauljoyce"}, {"id": 21, "screen_name": "AaronJaffe11", "display_name": "Aaron Jaffe", "bio": "Editor-in-Chief at @VAVEL , mainly @Arsenal & @England . Words for @HaytersTV . FT: @AFTVMedia & more | : aaronjjaffe11@gmail.com", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/AaronJaffe11"}, {"id": 22, "screen_name": "afcbournemouth", "display_name": "AFC Bournemouth", "bio": "Up the Cherries!", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/afcbournemouth"}, {"id": 23, "screen_name": "AVFCOfficial", "display_name": "Aston Villa", "bio": "UP. THE. VILLA.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/AVFCOfficial"}, {"id": 24, "screen_name": "benbreo", "display_name": "Ben Brereton", "bio": "@wass_football", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/benbreo"}, {"id": 25, "screen_name": "bhavss14", "display_name": "Bhavs", "bio": "bhavs.info@gmail.com • https:// beacons.ai/bhavss14", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/bhavss14"}, {"id": 26, "screen_name": "BlueJays", "display_name": "Toronto Blue Jays", "bio": "Follow us on Facebook, Instagram, YouTube, Threads, Snapchat and TikTok: @BlueJays", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/BlueJays"}, {"id": 27, "screen_name": "CAlmanza1007", "display_name": "Clemente Almanza", "bio": "@The_ThunderWire Lead Writer. @BtownBdown Co-Host. : calmanza1007@gmail.com", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/CAlmanza1007"}, {"id": 28, "screen_name": "ChampionsLeague", "display_name": "UEFA Champions League", "bio": "@LigadeCampeones @UCLJapan Youth League: @UEFAMensYouth", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/ChampionsLeague"}, {"id": 29, "screen_name": "ChetHolmgren", "display_name": "chet holmgren", "bio": "OKC Thunder", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/ChetHolmgren"}, {"id": 30, "screen_name": "ChrisDHWaugh", "display_name": "Chris Waugh", "bio": "#NUFC correspondent for @TheAthleticFC . Part of @PodontheTyne , the Newcastle United podcast. Views my own. Also on Facebook: http:// facebook.com/ChrisDHWaugh", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/ChrisDHWaugh"}, {"id": 31, "screen_name": "CPFC", "display_name": "Crystal Palace F.C.", "bio": "Palace in a European semi-final", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/CPFC"}, {"id": 32, "screen_name": "DammitArsenal", "display_name": "DammitArsenal", "bio": "SPORTS. FOOTBALL. ARSENAL.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/DammitArsenal"}, {"id": 33, "screen_name": "Dan_KP", "display_name": "Dan Kilpatrick", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Dan_KP"}, {"id": 34, "screen_name": "ddys_mov", "display_name": "低端影视", "bio": "https:// ddys.pro", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ddys_mov"}, {"id": 35, "screen_name": "dgoficial", "display_name": "Douglas Luiz", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/dgoficial"}, {"id": 36, "screen_name": "DomSolanke", "display_name": "Dom Solanke", "bio": "Instagram - http:// Instagram.com/solanke.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/DomSolanke"}, {"id": 37, "screen_name": "DrRitzyy", "display_name": "Nadir", "bio": "the end is never the end is never the end is never the end is never the end is never the end is never the end is never the end is never the end is never the end", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/DrRitzyy"}, {"id": 38, "screen_name": "EbereEze10", "display_name": "Ebere", "bio": "@arsenal", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/EbereEze10"}, {"id": 39, "screen_name": "ElBobble", "display_name": "The Bobble", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ElBobble"}, {"id": 40, "screen_name": "elevenify", "display_name": "elevenify", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/elevenify"}, {"id": 41, "screen_name": "Eliteraadet", "display_name": "Eliterådet", "bio": "Eliteserien Fantasy Podkast av Fantasyrådet AS.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Eliteraadet"}, {"id": 42, "screen_name": "emilesmithrowe", "display_name": "Emile Smith Rowe", "bio": "@fulhamfc @adidasfootball", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/emilesmithrowe"}, {"id": 43, "screen_name": "England", "display_name": "England", "bio": "Download the brand-new official England app", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/England"}, {"id": 44, "screen_name": "ErlingHaaland", "display_name": "Erling Haaland", "bio": "Every morning you have two choices: Continue to sleep with your dreams or wake up and chase them / @mancity @nff_landslag @nikefootball", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ErlingHaaland"}, {"id": 45, "screen_name": "Everton", "display_name": "Everton", "bio": "The Originals. Est. 1878.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Everton"}, {"id": 46, "screen_name": "ExWHUEmployee", "display_name": "ExWHUEmployee", "bio": "I bring exclusive news and opinion on our PATREON SITE, not anywhere else! Co-owner of the popular West Ham Way. Patreon site: https:// patreon.com/thewesthamway", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ExWHUEmployee"}, {"id": 47, "screen_name": "FabrizioRomano", "display_name": "Fabrizio Romano", "bio": "Here we go! © fabrizio.romano93@gmail.com", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/FabrizioRomano"}, {"id": 48, "screen_name": "FEFLOfficial", "display_name": "Fantasy EFL", "bio": "Welcome to the Fantasy EFL X channel. Visit http:// fantasy.efl.com to sign up or download the app!", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/FEFLOfficial"}, {"id": 49, "screen_name": "foxshuo", "display_name": "阑夕", "bio": "说什么是你的自由，做什么是我的权利，如果我做的得不到你的赞同，那就对了，否则我将与你一样平淡无奇。", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/foxshuo"}, {"id": 50, "screen_name": "FPL_Calle", "display_name": "Calle", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/FPL_Calle"}, {"id": 51, "screen_name": "fpl_tactician", "display_name": "Andy Martin", "bio": "I play #fpl #esfantasy #nflfantasy and enjoy my time on here talking with like minded individuals. Leeds fan.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/fpl_tactician"}, {"id": 52, "screen_name": "FPL_WU", "display_name": "AllAboutFantasy", "bio": "Fantasy.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/FPL_WU"}, {"id": 53, "screen_name": "FPL_Zlatan", "display_name": "Zlatan", "bio": "@officialFPL & Moneyball enthusiast. Weekly captain ranks 23/24: 5k 24/25: 2.5k #NoSalaand @xgstat Check my ‘Highlights’ tab for all rankings so far!", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/FPL_Zlatan"}, {"id": 54, "screen_name": "FPLHints", "display_name": "FPLHINTS ", "bio": "#NoRoomForRacism #FPL", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/FPLHints"}, {"id": 55, "screen_name": "FPLPriceChanges", "display_name": "FPLPriceChanges", "bio": "@FPLPriceChanges If you want 100% price change accuracy, I’m afraid it doesn’t exist", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/FPLPriceChanges"}, {"id": 56, "screen_name": "FPLProfessional", "display_name": "Pro", "bio": "Analytics Elite 64 | 7x top 50k in a row | Last 3 ranks: 21.6k, 339th, 6.9k", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/FPLProfessional"}, {"id": 57, "screen_name": "FPLSeagull", "display_name": "Sam", "bio": "ʙʀɪɢʜᴛᴏɴ ᴀɴᴅ ʜᴏᴠᴇ ᴀʟʙɪᴏɴ ꜱᴇᴀꜱᴏɴ ᴛɪᴄᴋᴇᴛ ʜᴏʟᴅᴇʀ •• ᴩʟᴀɴᴇᴛ ꜰᴩʟ ᴩᴏᴅᴄᴀꜱᴛ ʙʀɪɢʜᴛᴏɴ ᴄᴏʀʀᴇꜱᴩᴏɴᴅᴇɴᴛ", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/FPLSeagull"}, {"id": 58, "screen_name": "fplsebv", "display_name": "Seba", "bio": "Fixtures over form", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/fplsebv"}, {"id": 59, "screen_name": "FPLTracker", "display_name": "#FPL Tracker", "bio": "Automated by @ffmapp An automated service for Fantasy #FPL managers. Confirmed bonus points, injury status updates, and price tracker information. Created by @ffmapp", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/FPLTracker"}, {"id": 60, "screen_name": "FPLVillan", "display_name": "Villan", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/FPLVillan"}, {"id": 61, "screen_name": "fynnso", "display_name": "Fynn", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/fynnso"}, {"id": 62, "screen_name": "gabimartinelli", "display_name": "Gabriel Martinelli", "bio": "@Arsenal & @CBF_Futebol | @adidasfootball athlete", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/gabimartinelli"}, {"id": 63, "screen_name": "gly277", "display_name": "E", "bio": "Father. Kindle & Paper books. Amateur trader. Google & Apple. Life-long learner. Meditator. Foolish but not hungry. To be better.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/gly277"}, {"id": 64, "screen_name": "gunnerblog", "display_name": "gunnerblog", "bio": "Covering #Arsenal for @TheAthleticFC . #ArsecastExtra with @arseblog . Real name @jamesmcnicholas . LEZ DOO DIS", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/gunnerblog"}, {"id": 65, "screen_name": "HandofArsenal", "display_name": "HandofArsenal", "bio": "Nobody cared who I was until I put on the mask", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/HandofArsenal"}, {"id": 66, "screen_name": "IamCrisJ", "display_name": "Cris", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/IamCrisJ"}, {"id": 67, "screen_name": "ijubngqln13855", "display_name": "爱嚼冰淇淋", "bio": "不接推广｜女宝集合地｜爱推女性向｜希望能和宝宝们成为电子好朋友｜分享的基本都有小号 @xwbzh5555 禁止贩卖｜只有这一个平台，无其他账号！！！", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ijubngqln13855"}, {"id": 68, "screen_name": "IpswichTown", "display_name": "Ipswich Town", "bio": "The official X account of ITFC. Women: @ITFCWomen Academy: @ITFCAcademy Foundation: @ITFCFoundation", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/IpswichTown"}, {"id": 69, "screen_name": "jaydmharris", "display_name": "Jay Harris", "bio": "Tottenham Hotspur reporter @TheAthleticFC Veteran of two AFCONs and the 2022 World Cup Appear on @VFTLpodcast Sometimes cover Brentford", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/jaydmharris"}, {"id": 70, "screen_name": "Joewillock", "display_name": "Joe Willock", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Joewillock"}, {"id": 71, "screen_name": "joinonetwo_X", "display_name": "One Two", "bio": "Your new social home for FPL. Full platform coming winter 2025/2026.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/joinonetwo_X"}, {"id": 72, "screen_name": "Joshfroomey", "display_name": "Mr Lion", "bio": "Mr Lion.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Joshfroomey"}, {"id": 73, "screen_name": "joshhart", "display_name": "Josh Hart", "bio": "How Easily They Forget", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/joshhart"}, {"id": 74, "screen_name": "JurrienTimber", "display_name": "Jurrien Timber", "bio": "Official Twitter account | @Arsenal", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/JurrienTimber"}, {"id": 75, "screen_name": "KalkBlocked", "display_name": "Has Your Favorite Been Kalk Blocked?", "bio": "Has your favorite player been blocked by Charlotte Hornets center Ryan Kalkbrenner? Then you’ve been Kalk Blocked!! Account ran by @TotallyNoAlex .", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/KalkBlocked"}, {"id": 76, "screen_name": "KevinDeBruyne", "display_name": "Kevin De Bruyne", "bio": "@sscnapoli | @BelRedDevils", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/KevinDeBruyne"}, {"id": 77, "screen_name": "kierantierney1", "display_name": "Kieran Tierney", "bio": ". @adidasfootball athlete. @ScottishSPCA ambassador. info@kierantierneyofficial.com", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/kierantierney1"}, {"id": 78, "screen_name": "KyaBanasko", "display_name": "Kya", "bio": "Freelance photographer | IG - shotbykya | All views my own", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/KyaBanasko"}, {"id": 79, "screen_name": "lateriser12", "display_name": "Lateriser12", "bio": "Pranil Sheth @TheFPLWire The @OfficialFPL Show @FFScout |India #1 x 2| |2 x Top 100| |3 x Top 200| |5 x Top 2.5k| Views my own thefplwire@gmail.com", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/lateriser12"}, {"id": 80, "screen_name": "Leaked_FPL", "display_name": "Leaked", "bio": "Beer drinker. Strategic thinker. Lineup Leaker.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Leaked_FPL"}, {"id": 81, "screen_name": "LiamKeen_Star", "display_name": "Liam Keen", "bio": "Wolves correspondent for the @ExpressandStar .", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/LiamKeen_Star"}, {"id": 82, "screen_name": "LiveFPLnet", "display_name": "LiveFPL", "bio": "The original website for exact live rankings, overall and in minileagues, web transfer planning and effective ownerships. Trying to understand price changes too", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/LiveFPLnet"}, {"id": 83, "screen_name": "LudwigAhgren", "display_name": "ludwig", "bio": "mogul moves", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/LudwigAhgren"}, {"id": 84, "screen_name": "MagnusCarlsen", "display_name": "Magnus Carlsen", "bio": "World Chess Champion. Playing for @TeamLiquid . Download my app here", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/MagnusCarlsen"}, {"id": 85, "screen_name": "ManCity", "display_name": "Manchester City", "bio": "Est. 1894", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ManCity"}, {"id": 86, "screen_name": "ManUtd", "display_name": "Manchester United", "bio": "Hated. Adored. Never Ignored.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ManUtd"}, {"id": 87, "screen_name": "markmcadamtv", "display_name": "Mark McAdam", "bio": "I do stuff on the telly... My brother ran away to join the circus. For bookings get your mum to speak to my mum.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/markmcadamtv"}, {"id": 88, "screen_name": "MatteMoretto", "display_name": "Matteo Moretto", "bio": "Su YouTube con @fabrizioromano . Fichajes en @marca .", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/MatteMoretto"}, {"id": 89, "screen_name": "mattycash622", "display_name": "Matty Cash", "bio": "Footballer for Aston Villa & Poland", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/mattycash622"}, {"id": 90, "screen_name": "MoSalah", "display_name": "Mohamed Salah", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/MoSalah"}, {"id": 91, "screen_name": "MrJerryOC", "display_name": "Jerry O'Connell", "bio": "Opinions expressed are somebody else's.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/MrJerryOC"}, {"id": 92, "screen_name": "NFFC", "display_name": "Nottingham Forest", "bio": "Wearing the Garibaldi with pride since 1865.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/NFFC"}, {"id": 93, "screen_name": "NorgeFootyData", "display_name": "Eliteserien Analysis", "bio": "Aspiring scout based in England, providing data analysis on teams and players in Eliteserien Feedback always appreciated", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/NorgeFootyData"}, {"id": 94, "screen_name": "now_arsenaI", "display_name": "now.arsenal", "bio": "Everything Arsenal. From the latest transfer news to match updates & edits. Instagram: now.afc (400k) Enquires: instanow.arsenal@gmail.com", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/now_arsenaI"}, {"id": 95, "screen_name": "NUFC", "display_name": "Newcastle United", "bio": "The official X account of Newcastle United.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/NUFC"}, {"id": 96, "screen_name": "NUFC_Oscar86_", "display_name": "Highland Geordie", "bio": "NUFC", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/NUFC_Oscar86_"}, {"id": 97, "screen_name": "OfficialBHAFC", "display_name": "Brighton & Hove Albion", "bio": "Official #BHAFC account. @BHAFCWomen // @BHAFC_Academy // @OfficialBHAJPN // @BHAFCFoundation // @OfficialBHAHelp", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/OfficialBHAFC"}, {"id": 98, "screen_name": "okcthunder", "display_name": "OKC THUNDER", "bio": "#ThunderUp", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/okcthunder"}, {"id": 99, "screen_name": "Ollie_journo", "display_name": "Ollie", "bio": "Made some connections along the way", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Ollie_journo"}, {"id": 100, "screen_name": "pauttorres", "display_name": "pau torres", "bio": "Translated by Grok Player for @avfcofficial and for @sefutbol Team @adidas_es", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/pauttorres"}, {"id": 101, "screen_name": "pokeefe1", "display_name": "Paul O Keefe", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/pokeefe1"}, {"id": 102, "screen_name": "precbrown95", "display_name": "p", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/precbrown95"}, {"id": 103, "screen_name": "Raptors", "display_name": "Toronto Raptors", "bio": "Tweets from the North. #WeTheNorth", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/Raptors"}, {"id": 104, "screen_name": "RoshaneSport", "display_name": "Roshane Thomas", "bio": "West Ham correspondent @TheAthleticFC", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/RoshaneSport"}, {"id": 105, "screen_name": "SamLee", "display_name": "Sam Lee", "bio": "Manchester City correspondent for @TheAthleticFC . Also @LMTpod", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/SamLee"}, {"id": 106, "screen_name": "SaveMyVideo", "display_name": "SaveMyVideo - GetVideoBot Downloader", "bio": "SaveMyVideo Twitter Video Downloader Bot , tag @SaveMyVideo in your reply to a tweet with video #DownloaderBot #SaveVidBot #this_vid", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/SaveMyVideo"}, {"id": 107, "screen_name": "shipin_xiazai", "display_name": "机器人（退休版）", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/shipin_xiazai"}, {"id": 108, "screen_name": "SkySports_Keith", "display_name": "Keith Downie", "bio": "@SkySportsNews ’ North East reporter. Transfer stories, asking questions & hanging around car parks. Instagram: @skysports_keith", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/SkySports_Keith"}, {"id": 109, "screen_name": "skysports_sheth", "display_name": "Dharmesh Sheth", "bio": "@SkySportsNews Reporter & Presenter. #TransferTalk Podcast. Views are my own. Work enquiries: DSmediaenquiries@gmail.com", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/skysports_sheth"}, {"id": 110, "screen_name": "spippenjr", "display_name": "Scotty Pippen Jr", "bio": "IG:spippenjr", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/spippenjr"}, {"id": 111, "screen_name": "SpursOfficial", "display_name": "Tottenham Hotspur", "bio": "COYS", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/SpursOfficial"}, {"id": 112, "screen_name": "strangewomandcl", "display_name": "炉", "bio": "爱灼烧我疲惫不堪的胸膛//唯一备用号 @YouKnowDu //298vx+tg直接发口令红包和微信号//不接推广//别给我汇报盗图和视频了我全平台只有这一个号没抖音没小红书没微博我是山顶洞人", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/strangewomandcl"}, {"id": 113, "screen_name": "SunderlandAFC", "display_name": "Sunderland AFC", "bio": "Official X account of Sunderland AFC.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/SunderlandAFC"}, {"id": 114, "screen_name": "talkbees_", "display_name": "TalkBees", "bio": "All things Brentford - the pride of West London talkbees9@gmail.com Code ‘TALKBEES10’ at checkout @classicshirts", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/talkbees_"}, {"id": 115, "screen_name": "TalkBournemouth", "display_name": "Talkcherries_afcb", "bio": "Team news Transfer news Stats #afcb", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/TalkBournemouth"}, {"id": 116, "screen_name": "Teamnewsandtix", "display_name": "Team news and ticks", "bio": "Spent years and thousands of £s on a journalism degree. Ended up leaking team news on twitter", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Teamnewsandtix"}, {"id": 117, "screen_name": "theawayendhq", "display_name": "The Away End", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/theawayendhq"}, {"id": 118, "screen_name": "thelittlemans", "display_name": "nufc", "bio": "I don't regard myself as a ITK account, just a fan so I try to make use of my contacts, by getting information out there that's accurate, and hopefully quicker.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/thelittlemans"}, {"id": 119, "screen_name": "TheSpursCaptain", "display_name": "The Captain", "bio": "sometimes get some news early. coys.", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/TheSpursCaptain"}, {"id": 120, "screen_name": "thsottiaux", "display_name": "Tibo", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/thsottiaux"}, {"id": 121, "screen_name": "TikiTakaConnor", "display_name": "Connor Humm", "bio": "Bringing the latest @Arsenal news, Mikel Arteta press conferences, quotes, videos, stats & updates | info@chsportsmedia.co.uk | @Razedcom", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/TikiTakaConnor"}, {"id": 122, "screen_name": "tylerthecreator", "display_name": "T", "bio": "let me be in peace camera man", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/tylerthecreator"}, {"id": 123, "screen_name": "TyreseMaxey", "display_name": "Tyrese Maxey", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/TyreseMaxey"}, {"id": 124, "screen_name": "WalderSports", "display_name": "Chris Walder", "bio": "at @OddsShark • Past: @BleacherReport , @theScore , @RaptorsHQ • @Meghanhowe_xo • chriswalder26@gmail.com", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/WalderSports"}, {"id": 125, "screen_name": "WestHam", "display_name": "West Ham United", "bio": "The home of West Ham United", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/WestHam"}, {"id": 126, "screen_name": "Wolves", "display_name": "Wolves", "bio": "", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Wolves"}, {"id": 127, "screen_name": "xGPhilosophy", "display_name": "The xG Philosophy", "bio": "Your home of Expected Goals. @xGPredictor", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/xGPhilosophy"}, {"id": 128, "screen_name": "xsoucom", "display_name": "x-sou", "bio": "分享热门内容", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/xsoucom"}, {"id": 129, "screen_name": "ZachLowe_NBA", "display_name": "Zach Lowe", "bio": "https:// instagram.com/zachlowenba/ https:// threads.com/@zachlowenba", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ZachLowe_NBA"}, {"id": 130, "screen_name": "zosiaismad", "display_name": "zosh", "bio": "silly raptors tweets most of the time, and sometimes about movies", "original_category": "Other", "original_subcategory": "General / Unclear", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/zosiaismad"}, {"id": 131, "screen_name": "1fplnews", "display_name": "FPL News", "bio": "", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/1fplnews"}, {"id": 132, "screen_name": "AFCFixtureNews", "display_name": "Arsenal Fixture News", "bio": "Covering The Arsenal First Team; The Women; The Reserves; The Youths and The Academy #Arsenal.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/AFCFixtureNews"}, {"id": 133, "screen_name": "AlasdairGold", "display_name": "Alasdair Gold", "bio": "Tottenham Hotspur correspondent for http:// football.london and Daily Mirror. Before that was the sports editor at various newspapers. #spurs #thfc", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/AlasdairGold"}, {"id": 134, "screen_name": "alex_crook", "display_name": "Alex Crook", "bio": "@talkSPORT chief football correspondent, World Cup and @dancingonice commentator, presenter, journalist, author ambassador @StarSports_bet", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/alex_crook"}, {"id": 135, "screen_name": "AlexSmithEcho", "display_name": "Alexander Smith", "bio": "Senior sports journalist at the Bournemouth Daily Echo covering , and other sports Often found on the bike or golf course", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/AlexSmithEcho"}, {"id": 136, "screen_name": "AlexVolloFPL", "display_name": "Alex Vollo", "bio": "Visual artist. FPL addict. Football nerd.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/AlexVolloFPL"}, {"id": 137, "screen_name": "amylawrence71", "display_name": "Amy Lawrence", "bio": "Football writer. Music lover. Nostalgia wallower. On the Arsenal beat for @TheAthleticUK insta @amylawrence .71", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/amylawrence71"}, {"id": 138, "screen_name": "AndrewNembhard", "display_name": "Andrew Nembhard", "bio": "Indiana Pacers Guard | NBA", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/AndrewNembhard"}, {"id": 139, "screen_name": "Arsenal", "display_name": "Arsenal", "bio": "The official account of Arsenal Football Club @ArsenalWFC @ArsenalAcademy", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/Arsenal"}, {"id": 140, "screen_name": "ArsenalAcademy", "display_name": "Arsenal Academy", "bio": "The official account of the @Arsenal academy, featuring news and live tweets from #AFCU21 & #AFCU18", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/ArsenalAcademy"}, {"id": 141, "screen_name": "ArsenalBuzzCom", "display_name": "Arsenal Buzz", "bio": "Complete Arsenal Coverage: News, Updates, Quotes, Transfer Rumours, Signings, and more! Enquires & Promo: ArsenalBuzzCom@gmail.com & DM | Sponsored by @Roobet", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/ArsenalBuzzCom"}, {"id": 142, "screen_name": "ArtdeRoche", "display_name": "Art de Roché", "bio": "Arsenal writer for @TheAthleticFC . Previously at @Football_LDN .", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/ArtdeRoche"}, {"id": 143, "screen_name": "Ary_Report", "display_name": "Aryan", "bio": "Basketball Insider @TheConsensusNBA Direct message for any inquiries", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/Ary_Report"}, {"id": 144, "screen_name": "ASC_FPL", "display_name": "Jonas", "bio": "2023/2024 Fantasy Premier League Champion @FFH_HQ ambassador | Analytics FC", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/ASC_FPL"}, {"id": 145, "screen_name": "BarnsleyFC", "display_name": "Barnsley FC", "bio": "The official 𝕏 account for Barnsley Football Club.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/BarnsleyFC"}, {"id": 146, "screen_name": "BenCrellin", "display_name": "Ben Crellin", "bio": "Win at FPL: https:// bit.ly/3Jwl3Hu I make spreadsheets that help people navigate the FPL sched. On a run of 6 straight top 10k finishes. Partnered with @FFH_HQ", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/BenCrellin"}, {"id": 147, "screen_name": "BigBearKentlaar", "display_name": "Jamie Kent", "bio": "Co-host on @ArsenalTherapy Arsenal Baltimore Ravens Arsenal Starting XI @Fanalysisapp #AFC #RavensFlock Contact: Bigbearkentlaar@gmail.com", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/BigBearKentlaar"}, {"id": 148, "screen_name": "billycarpy", "display_name": "Billy Carpenter", "bio": "Arsenal long-reads | Also writing @scoutedftbl", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/billycarpy"}, {"id": 149, "screen_name": "BobbyManzi", "display_name": "Bobby Manzi", "bio": "Football Reporter | bobbymanzimedia@outlook.com", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/BobbyManzi"}, {"id": 150, "screen_name": "BobbyMarks42", "display_name": "Bobby Marks", "bio": "ESPN NBA |Marist College | Patty Baker Naples Humane Society | Adopt/Don’t shop| SBC", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/BobbyMarks42"}, {"id": 151, "screen_name": "BrentfordFC", "display_name": "Brentford FC", "bio": "Counting down to Derby Day. Fulham", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/BrentfordFC"}, {"id": 152, "screen_name": "BukayoSaka87", "display_name": "Bukayo Saka", "bio": "Football for Arsenal & England. New Balance Athlete #GodsChild", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/BukayoSaka87"}, {"id": 153, "screen_name": "BurnleyOfficial", "display_name": "Burnley FC", "bio": "Since 1882. Forever Forward.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/BurnleyOfficial"}, {"id": 154, "screen_name": "calm_strategy", "display_name": "Calm", "bio": "FPL: 25/26 - Top of 'All-Time Best Managers' League (LiveFPL) | FPL: 21/22, 22/23, 23/24 - World #1 (3-year-rank) | FPL: 20/21 - Massive Data #1 (FPLreview) |", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/calm_strategy"}, {"id": 155, "screen_name": "CelticFC", "display_name": "Celtic Football Club", "bio": "@CelticFCWomen @CelticFCB @CelticFCJPN @CelticTV @CelticFCShop @CelticFCTickets", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/CelticFC"}, {"id": 156, "screen_name": "CFCPys", "display_name": "Pys", "bio": "Covering Everything Chelsea Football Club. Your One-Stop Shop for News, Stats, Quotes and Match Coverage. DM for Promo / Enquiries. Fan Account.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/CFCPys"}, {"id": 157, "screen_name": "charles_watts", "display_name": "Charles Watts", "bio": "Arsenal journalist @CaughtOffside @GOAL @SportsMole . Author of The Sunday Times best selling book ‘Revolution - The Rise of Arteta’s Arsenal’.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/charles_watts"}, {"id": 158, "screen_name": "CharlieWyett", "display_name": "Charlie Wyett", "bio": "Chief football correspondent at The Sun. These views are my own.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/CharlieWyett"}, {"id": 159, "screen_name": "ChelseaFC", "display_name": "Chelsea FC", "bio": "", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ChelseaFC"}, {"id": 160, "screen_name": "ChrisBHaynes", "display_name": "Chris Haynes", "bio": "Senior NBA Insider for NBA on Prime and The Association on NBATV. Fresno!!! cbhaynes6@gmail.com", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/ChrisBHaynes"}, {"id": 161, "screen_name": "ChrisRoyceWords", "display_name": "Chris Royce", "bio": "Sports journalist, freelance write for all and sundry. Now mainly found on Blue Sky. DM for enquiries.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/ChrisRoyceWords"}, {"id": 162, "screen_name": "ConMarbleHalls", "display_name": "Con Harrison", "bio": "Sports Agency.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ConMarbleHalls"}, {"id": 163, "screen_name": "CraigHope_DM", "display_name": "Craig Hope", "bio": "Daily Mail, Chief Football Reporter. Click here for WhatsApp… https:// shorturl.at/kuxA3", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/CraigHope_DM"}, {"id": 164, "screen_name": "Dan_Sheldon_", "display_name": "Dan Sheldon", "bio": "Football news reporter, @TheAthleticFC . Views mine. Instagram: dansheldontheathletic", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/Dan_Sheldon_"}, {"id": 165, "screen_name": "David_Ornstein", "display_name": "David Ornstein", "bio": "Football Correspondent, @TheAthleticFC", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/David_Ornstein"}, {"id": 166, "screen_name": "derikqueen1", "display_name": "derik queen", "bio": "UMD basketball", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/derikqueen1"}, {"id": 167, "screen_name": "dis_fpl", "display_name": "Luke", "bio": "I play fantasy football", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/dis_fpl"}, {"id": 168, "screen_name": "DomScurr", "display_name": "Dominic Scurr", "bio": "Sports editor covering Newcastle United for @ShieldsGazette #NUFC @MouthofTynePod | YT: Geordie Journos All views my own.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/DomScurr"}, {"id": 169, "screen_name": "DrJesseMorse", "display_name": "Jesse Morse, M.D.", "bio": "Stem Cells, Peptides, Health Optimization & Sports Injuries. Board-certified: Sports & Family medicine. @InjuryExpertz . @stackapp . Consultant.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/DrJesseMorse"}, {"id": 170, "screen_name": "ElNennY", "display_name": "Mohamed ELNeny", "bio": "Professional football player", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ElNennY"}, {"id": 171, "screen_name": "FFScout", "display_name": "Fantasy Football Scout", "bio": "The Home of Fantasy Football Since 2007 Trusted by the Premier League Win at Fantasy Football https:// bit.ly/FFScoutX", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FFScout"}, {"id": 172, "screen_name": "footballdaily", "display_name": "Football Daily", "bio": "Official home of Football Daily. Breaking news, press conferences, interviews & viral clips from the world of football Contact: footballdailyuk@gmail.com", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/footballdaily"}, {"id": 173, "screen_name": "FPL__Raptor", "display_name": "FPL Raptor (Ross)", "bio": "175,000+ Subs - http:// youtube.com/@FPLRaptor | Host of @FPLTherapy | @FFH_HQ Ambassador - https:// tinyurl.com/HubxRap | Inquiries - fplraptor@gmail.com", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL__Raptor"}, {"id": 174, "screen_name": "FPL_Banger", "display_name": "FPL Banger Podcast", "bio": "The Pod where Siva & Sam chat FPL and break the template OR 15k (24/25)", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_Banger"}, {"id": 175, "screen_name": "FPL_Barbossa", "display_name": "Tom Dollimore", "bio": "Top 3 ranked FPL manager on http:// FPLResearch.com, FFScout HoF & http:// premierfantasytools.com. I use data models as the baseline for my FPL decisions.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_Barbossa"}, {"id": 176, "screen_name": "FPL_Bronx", "display_name": "FPL Bronx (Thomas)", "bio": "Aspiring to become the greatest FPL manager of all time. 3-year FPL rank 9th (1st as of Sep 3rd) | 1st Rank previous 3 seasons 7,056 | 1,007 | 2,171", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_Bronx"}, {"id": 177, "screen_name": "FPL_Gundoo", "display_name": "FPLGundo", "bio": "21/22 2.2k | 22/23 1.8k | 23/24 19k Analytics x Grass FC", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/FPL_Gundoo"}, {"id": 178, "screen_name": "FPL_Harry", "display_name": "Harry", "bio": "FPL YouTuber - 200K+ Subs - http:// Youtube.com/FPLHarry - 5x Top 10K in a row 510th Highest Rank! - Enquiries - harry.daniels@engagepartnerships.uk", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_Harry"}, {"id": 179, "screen_name": "FPL_Heisenberg", "display_name": "FPL Heisenberg", "bio": "FPL Ranks: 9× Top 1% Finishes - Best 836th Team Reveal & 1-on-1 help http:// patreon.com/fplheisenberg/ membership … fpl.heisenberg@gmail.com Team News", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_Heisenberg"}, {"id": 180, "screen_name": "FPL_JianBatra", "display_name": "FantasyFootball_JianBatra", "bio": "FPL Tips & Threads | YouTube - http:// youtube.com/@FPLJianBatra | @FFH_HQ - Writer, Spaces & YouTube | Tactical Analysis | Enquiries - jian.batra@gmail.com", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_JianBatra"}, {"id": 181, "screen_name": "FPL_Rockstar", "display_name": "FPL_Rockstar", "bio": "Highway to FPL! “The OG of team leaks”never wrong. Someone somewhere needs a rest. 7 top 40k finishes in last 9.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_Rockstar"}, {"id": 182, "screen_name": "FPL_Runpharm", "display_name": "FPLRunningPharmacist", "bio": "Pharmacist, ultra marathoner..#FPL. Die-hard #NUFC fan since 95/96. #SKLW cap for Deadly Deadliners. Love to write on FPL Philosophy.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_Runpharm"}, {"id": 183, "screen_name": "FPL_Salah", "display_name": "Abdul Rehman", "bio": "@TheAthleticFC , @FFH_HQ Ambassador @OfficialFPL Show, @PremierLeagueFanzone FPL • 4x top 1k • 6x top 5k fplsalah10@gmail.com", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_Salah"}, {"id": 184, "screen_name": "FPL_TomHadley", "display_name": "Tom Hadley FPL", "bio": "“The DEFCON & bonus points guy”. 1st in the world in FPL once upon a time. Not an expert but quite the enthusiast! @FFScout pundit", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_TomHadley"}, {"id": 185, "screen_name": "FPL_Trolls", "display_name": "Troll Fantasy Football", "bio": "Trolls & Memes About Fantasy Premier League #FPL! send us your worst fpl moments! Main account @FPLUpdates_Tips", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_Trolls"}, {"id": 186, "screen_name": "fpl_usa", "display_name": "FPL USA", "bio": "", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/fpl_usa"}, {"id": 187, "screen_name": "FplCat", "display_name": "FPL Cat (Mitch)", "bio": "#FPL journal. 12th #FPL season", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FplCat"}, {"id": 188, "screen_name": "FPLFocal", "display_name": "FPL Focal", "bio": "Briefly #1 in FPL. Last season: 3.4K http:// youtube.com/FPLFocal http:// instagr.am/FPLFocal http:// fpl.page My FREE FPL app iOS: http:// s.id/Focal Android: http:// s.id/Focal2", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLFocal"}, {"id": 189, "screen_name": "FPLGeneral", "display_name": "FPL General", "bio": "FPL veteran. 3 x Top 500 finishes. @59thMinutePod http:// Patreon.com/fplgeneral fplgeneralenquiries@gmail.com", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLGeneral"}, {"id": 190, "screen_name": "FplLastResort", "display_name": "FPL Last Resort", "bio": "X account of the FPL Last Resort pod hosted by FPL Richie and Danny (aka Bullet)", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FplLastResort"}, {"id": 191, "screen_name": "FPLMaineRoad", "display_name": "FPL MCFC", "bio": "FPL, all things football and Man City home and away, with occasional team news.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLMaineRoad"}, {"id": 192, "screen_name": "FPLMattW", "display_name": "FPL Matt", "bio": "Matt l #FPL | Fantasy Football Tips | Weekly FPL Threads | Latest FPL News | FPL Player Insights | FPL League 25/26 | UCL Fantasy", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLMattW"}, {"id": 193, "screen_name": "FPLMeerkat", "display_name": "FPL Meerkat", "bio": "Home of the weekly Goals Conceded Thread and Predicted Lineups! Feel free to use my content long as you credit me! To support my content", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLMeerkat"}, {"id": 194, "screen_name": "FplMode", "display_name": "Andy (FPLMode)", "bio": "Avid Fantasy Football fan of 15+ years. @FFScout Pro Pundit. Join now https:// bit.ly/FFScoutMode FPLBlackbox presenter.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FplMode"}, {"id": 195, "screen_name": "FPLNightmare", "display_name": "Andrew Lawes", "bio": "Taking on the FPL template with unique strategies, ideas and thoughts. 2024/25 OR: 77,751. Best ever OR: 9,394 (2021/22).", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLNightmare"}, {"id": 196, "screen_name": "FPLOlympian", "display_name": "FPL Olympian", "bio": "The best captaincy picker in the game", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLOlympian"}, {"id": 197, "screen_name": "FPLPhysioo", "display_name": "FPL Physio", "bio": "Current OR: 133 FPL content Transfer & Captaincy tips. Injury Analysis @joinonetwo_X partner. I use @managerbotten to win my mini leagues in FPL & UCL", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLPhysioo"}, {"id": 198, "screen_name": "FPLReaction", "display_name": "FPL Reactions (Louis)", "bio": "Former Editor at @FFCommunity_ Staff writer at @FFScout - Podcast host for @uefafantasypod - YouTube: https:// youtube.com/@FPLReactions", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLReaction"}, {"id": 199, "screen_name": "fplrhinos", "display_name": "FPL_RHINOS", "bio": "FPL addict looking for that castle storming buzz. The template is only as narrow as your imagination. Proud to be Leeds United correspondent for @planetfpl", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/fplrhinos"}, {"id": 200, "screen_name": "FPLSportScience", "display_name": "Sam", "bio": "FPL Overall Ranks 25/26 - 5K 24/25 - 15K 23/24 - 11K 22/23 - 51K 21/22 - 2K", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLSportScience"}, {"id": 201, "screen_name": "FPLStatus", "display_name": "FPL Status", "bio": "Automated by @Albo3li An automated service for #FPL providing lineups, live match updates, provisional & confirmed bonus points, injuries, status updates, price changes & statistics.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLStatus"}, {"id": 202, "screen_name": "FPLThorpey", "display_name": "FPLThorpey", "bio": "The home of FPL threads and content!", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLThorpey"}, {"id": 203, "screen_name": "FplToni", "display_name": "FPL Toni", "bio": "FPL Elite 1000 Team News @FFH_HQ Ambassador, Win at FPL https:// bit.ly/3yhbUQnDM for enquiries/promotion. http:// ko-fi.com/fpltoni", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FplToni"}, {"id": 204, "screen_name": "FPLUpdates2", "display_name": "FPL Updates", "bio": "FPL Price Changes, Injury Updates, Gameweek Deadlines & match updates inc. goals, assists, red cards & bonus pts. Developed by FPL Controller @FFControllerApp", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLUpdates2"}, {"id": 205, "screen_name": "FPLupdates2024", "display_name": "Fantasy Premier League Updates & Tips", "bio": "Need FPL updates & tips? You’ve came to the right place.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLupdates2024"}, {"id": 206, "screen_name": "FPLUpdates_Tips", "display_name": "FPL Updates&Tips 25/26", "bio": "Fantasy Premier League Updates&Tips The best #FPL graphics FPL memes : @fpl_trolls FPL Edits : @FPL_Edits @FFScout Network Join Our FPL Chat Group", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPLUpdates_Tips"}, {"id": 207, "screen_name": "FulhamFC", "display_name": "Fulham Football Club", "bio": "London's Original Football Club.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/FulhamFC"}, {"id": 208, "screen_name": "GameInjuryDoc", "display_name": "Dr. Evan Jeffries, DPT", "bio": "Doctor of Physical Therapy|NBA & NFL Injury Insider|Owner of Evolving Motion PT|Co-Host of The Hoops Rehab Show|Featured on Fox Sports Radio", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/GameInjuryDoc"}, {"id": 209, "screen_name": "GrahamSmyth", "display_name": "Graham Smyth", "bio": "Chief football writer at the Yorkshire Evening Post covering Leeds United. Ex Derbyshire Times/Sheffield Star and Worksop Guardian. Dad to four. Views my own.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/GrahamSmyth"}, {"id": 210, "screen_name": "Gunnersaurus", "display_name": "Gunnersaurus", "bio": "I'm Arsenal's Official Club Mascot. I tweet about my life at Arsenal", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/Gunnersaurus"}, {"id": 211, "screen_name": "HiTaofik", "display_name": "Bayou AFC", "bio": "pure heart is most essential || Arsenal || SanwoOlu", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/HiTaofik"}, {"id": 212, "screen_name": "iamAlexHowell", "display_name": "Alex Howell", "bio": "Senior football reporter @bbcsport . Follow my work here: https:// bbc.co.uk/sport/topics/c p99zjx9mv1t …", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/iamAlexHowell"}, {"id": 213, "screen_name": "IsaanKhan_", "display_name": "Isaan Khan", "bio": "Daily Mail Reporter (via @MailSport ), inc Arsenal. Press Awards Sports Journalist of the Year 2023 Isaan.khan1@mailonline.co.uk", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/IsaanKhan_"}, {"id": 214, "screen_name": "Jack_Gaughan", "display_name": "Jack Gaughan", "bio": "Northern football reporter for the Daily Mail, predominantly covering Manchester City.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/Jack_Gaughan"}, {"id": 215, "screen_name": "JacobsBen", "display_name": "Ben Jacobs", "bio": "Sports Broadcaster. Senior Football Correspondent @GiveMeSport . Premier League Commentator @talkSPORTLive . FWA member. Leicester fan. Insta: bendavidjacobs.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/JacobsBen"}, {"id": 216, "screen_name": "JacobSteinberg", "display_name": "Jacob Steinberg", "bio": "Football reporter for The Guardian. Views are mine. Worked on Glenn Hoddle and Mark Noble’s autobiographies", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/JacobSteinberg"}, {"id": 217, "screen_name": "JakeLFischer", "display_name": "Jake Fischer", "bio": "The People’s Insider. Dark Horse candidate. Subscribe to @TheSteinLine for all your NBA reporting needs. Videos for @bleacherreport . jakelouisfischer@gmail.com", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/JakeLFischer"}, {"id": 218, "screen_name": "jamesbenge", "display_name": "James Benge", "bio": "CBS Sports Football Correspondent, Views own", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/jamesbenge"}, {"id": 219, "screen_name": "JamesOlley", "display_name": "James Olley", "bio": "Senior Football Writer at ESPN. Views mine. Society of Editors & SJA award winner. LFA panel member. Latest book: http:// amzn.to/3cbwkdI", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/JamesOlley"}, {"id": 220, "screen_name": "JamesPearceLFC", "display_name": "James Pearce", "bio": "Liverpool FC reporter for @TheAthleticFC https:// nytimes.com/athletic/autho r/james-pearce/ … http:// Facebook.com/JamesPearceLFC Instagram: jamespearcelfc", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/JamesPearceLFC"}, {"id": 221, "screen_name": "JBurtTelegraph", "display_name": "Jason Burt", "bio": "Chief Football Correspondent for The Telegraph….. we’re after the same rainbow’s end - waiting ‘round the bend, my huckleberry friend…", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/JBurtTelegraph"}, {"id": 222, "screen_name": "jeorgebird", "display_name": "Jeorge Bird", "bio": "Arsenal Youth.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/jeorgebird"}, {"id": 223, "screen_name": "jhillmanjourno1", "display_name": "Jack Hillman", "bio": "Sports Journalism Student @bournemouthuni | Co-Editor of @nerve_sport covering the Cherries’ 25/26 Season", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/jhillmanjourno1"}, {"id": 224, "screen_name": "JLew1050", "display_name": "Josh Lewenberg", "bio": "Toronto Raptors NBA Beat Reporter @TSN_Sports , @TSN1050Radio , http:// TSN.ca Facebook: http:// facebook.com/jlew1050 IG: jlewgram http:// jlewenberg.bsky.social", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/JLew1050"}, {"id": 225, "screen_name": "johncrossmirror", "display_name": "John Cross", "bio": "Chief Football Writer. Author. Chair of Football Writers’ Association.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/johncrossmirror"}, {"id": 226, "screen_name": "JordanC1107", "display_name": "Jordan Campbell", "bio": "Football reporter for @theathleticfc", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/JordanC1107"}, {"id": 227, "screen_name": "JPercyTelegraph", "display_name": "John Percy", "bio": "Midlands football reporter for the Daily Telegraph and Sunday Telegraph.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/JPercyTelegraph"}, {"id": 228, "screen_name": "Jumpthewave", "display_name": "Emma", "bio": "altruism, science, nature, conservation & long term thinking. sustainable business. progressive politics. football & #FPL team predictions; @emma1 .bsky.social", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Jumpthewave"}, {"id": 229, "screen_name": "kaihavertz29", "display_name": "Kai Havertz", "bio": "Football player for @arsenal & @DFB_Team | kai@b-engaged.co.uk", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/kaihavertz29"}, {"id": 230, "screen_name": "KarolPietrowicz", "display_name": "Karol Pietrowicz", "bio": "X-wing player. Part-time magician. Basketball self-claimed expert. If you want PBA and NBA comments, you are in the right place.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/KarolPietrowicz"}, {"id": 231, "screen_name": "LazyFPL", "display_name": "The FPL Newsletter", "bio": "Everything you need to know in a free email sent 24h before every FPL deadline. Ran by stupid, fleshy humans. Follow for hot takes and occasional team leaks", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/LazyFPL"}, {"id": 232, "screen_name": "LetsTalk_FPL", "display_name": "Andy", "bio": "Fantasy Premier League Content 450k+ subscribers on YouTube Email: andy@letstalkfpl.com @FFH_HQ partner: http:// bit.ly/43bFsIg #ad", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/LetsTalk_FPL"}, {"id": 233, "screen_name": "LFC", "display_name": "Liverpool FC", "bio": "Official X account of Liverpool Football Club. Follow our new Academy account: @LFCAcademyX Stop The Hate, Report It. #RedTogether @LFCHelp", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/LFC"}, {"id": 234, "screen_name": "luckymong1", "display_name": "Jay Kim", "bio": "I'm an artist from South Korea. I love NBA and basketball. For Commission works, email me.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/luckymong1"}, {"id": 235, "screen_name": "LukeEdwardsTele", "display_name": "Luke Edwards", "bio": "Northern Football Writer Daily Telegraph. BBC podcaster. Leyton Orient fan. \"The most likeable and charismatic (d***head) journalist in the country ” Matt Law", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/LukeEdwardsTele"}, {"id": 236, "screen_name": "LutonTown", "display_name": "Luton Town FC", "bio": "", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/LutonTown"}, {"id": 237, "screen_name": "MasnyWardFPL", "display_name": "Masny Ward #ArtetaOut", "bio": "Retired FPL one season wonder - 24/25 OR: 30.350", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/MasnyWardFPL"}, {"id": 238, "screen_name": "matdaws", "display_name": "Mathew Dawson", "bio": "Husband. Dad. Baha’i. Working Professional. Chelsea Fan. Everton Soft Spot. Having a mad FPL season. Views are my own.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/matdaws"}, {"id": 239, "screen_name": "Matt_Law_DT", "display_name": "Matt Law", "bio": "Daily Telegraph Football News Correspondent.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Matt_Law_DT"}, {"id": 240, "screen_name": "MaxFSport", "display_name": "Max", "bio": "Sports Journalism Student. Chelsea Contributer for @ObserverUK and Non League Match Reporter for Newsquest Media Group", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/MaxFSport"}, {"id": 241, "screen_name": "michaelgrange", "display_name": "Michael Grange", "bio": "Raptors/NBA stuff @Sportsnet . Family guy, golf guy, dog guy. I will give you my blood: https:// blood.ca/en … @michaelgrangeNBA at other platform.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/michaelgrange"}, {"id": 242, "screen_name": "MrDomSmith", "display_name": "Dom Smith", "bio": "Football Reporter for The Standard.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/MrDomSmith"}, {"id": 243, "screen_name": "nba_paint", "display_name": "nba paint", "bio": "“really good nba art” - me • @reallygoodpaint • merch in bio", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/nba_paint"}, {"id": 244, "screen_name": "NBAFantasy", "display_name": "NBA Fantasy", "bio": "The official NBA source for all things #NBAFantasy.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/NBAFantasy"}, {"id": 245, "screen_name": "NizaarKinsella", "display_name": "Nizaar Kinsella", "bio": "football journalist for @BBCSport . See also: Facebook/Instagram/threads @nizaarkinsella .", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/NizaarKinsella"}, {"id": 246, "screen_name": "northbanksyafc", "display_name": "northbanksyafc", "bio": "@northbanksyafc Arsenal FC x Street Art | Created “The Tunnel” Arsenal street art gallery in N7 | From North London & For North London | Disobediente #Arsenal #OneLove", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/northbanksyafc"}, {"id": 247, "screen_name": "NUFCWill1892", "display_name": "Will", "bio": "NUFC & FPL | DMs open for enquiries", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/NUFCWill1892"}, {"id": 248, "screen_name": "OfficialFPL", "display_name": "Fantasy Premier League", "bio": "Welcome to the official account of Fantasy Premier League", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/OfficialFPL"}, {"id": 249, "screen_name": "OllieHolt22", "display_name": "Oliver Holt", "bio": "Chief Sports Writer, Daily Mail", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/OllieHolt22"}, {"id": 250, "screen_name": "OptaAnalyst", "display_name": "Opta Analyst", "bio": "Data-driven storytelling for sport. are on @OptaAnalystUS Sign up for our Stat, Viz, Quiz football newsletter: http:// theanalyst.com/sign-up", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/OptaAnalyst"}, {"id": 251, "screen_name": "physioscout", "display_name": "Physio Scout | Football Injury Analysis", "bio": "Football Injury Analyst Premier League & Champions League Specialist Analysis from a Sports Science Perspective DMs Open for Enquiries", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/physioscout"}, {"id": 252, "screen_name": "Plettigoal", "display_name": "Florian Plettenberg", "bio": "Sky Reporter/ModeratorTransfer Update - die Show FC BayernDFBTransfer NewsInstagram & Tiktok: Plettigoal", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/Plettigoal"}, {"id": 253, "screen_name": "premierleague", "display_name": "Premier League", "bio": "The official account of the Premier League @OfficialFPL | @PLYouth | @PLforIndia | @PLinUSA | @PLinArabic", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/premierleague"}, {"id": 254, "screen_name": "ProFootballDoc", "display_name": "David J. Chao - ProFootballDoc", "bio": "ExNFL head team doc 17+years | Live injury analysis NFL NBA MLB | all insights @SICscore http:// SICscore.com | Official Injury Expert @SiriusXM @FoxSportsRadio", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/ProFootballDoc"}, {"id": 255, "screen_name": "pyjason", "display_name": "FPL-PYJ枪迷平原君", "bio": "Follows you An Arsenal Fan in China. A FPLer for 17 seasons. 21/22 OR 13k ；22/23 OR 3k ；23/24 OR 33k；24/25 OR 140k", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/pyjason"}, {"id": 256, "screen_name": "REDactionAFC", "display_name": "REDaction Gooners", "bio": "Pair of Arsenal fans working to improve the levels of fan engagement in the stadium at home games. Put your phone down and get yourself involved", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/REDactionAFC"}, {"id": 257, "screen_name": "RegretFpl", "display_name": "Sam FPL", "bio": "EYE TEST | #FPL tips | reliable leaks | Viral FPL articles | Tiktok Samfpl/ Free team analysis: http:// joinonetwo.com/signup?code=sa mfpl … samirsherif3@gmail.com", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/RegretFpl"}, {"id": 258, "screen_name": "RichJLaverty", "display_name": "Rich Laverty", "bio": "Freelance women's football feature writer. In FourFourTwo, World Soccer, The Guardian, The Athletic, When Saturday Comes, MUNDIAL, OPTUS Sport and more...", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/RichJLaverty"}, {"id": 259, "screen_name": "ryanadsett", "display_name": "Ryan", "bio": "presenter and media in sport", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/ryanadsett"}, {"id": 260, "screen_name": "SamBIitz", "display_name": "Sam Blitz", "bio": "Sky Sports Football Journalist | sam.blitz@sky.uk |", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/SamBIitz"}, {"id": 261, "screen_name": "SamC_reports", "display_name": "Sam C", "bio": "Freelance Football Journalist | 170k+ | DM for enquiries/promotion. TikTok: samc_reports. Email: samcreports@gmail.com", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/SamC_reports"}, {"id": 262, "screen_name": "SamiMokbel_BBC", "display_name": "Sami Mokbel", "bio": "Senior Football Correspondent @BBCSport", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/SamiMokbel_BBC"}, {"id": 263, "screen_name": "SamJDean", "display_name": "Sam Dean", "bio": "Football reporter for the Daily Telegraph and Sunday Telegraph.", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/SamJDean"}, {"id": 264, "screen_name": "SamWallaceTel", "display_name": "Sam Wallace", "bio": "Chief football writer for The Daily and Sunday Telegraph newspapers (formerly @SamWallaceIndy )", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/SamWallaceTel"}, {"id": 265, "screen_name": "ShamsCharania", "display_name": "Shams Charania", "bio": "ESPN Senior NBA Insider", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/ShamsCharania"}, {"id": 266, "screen_name": "SJohnsonSport", "display_name": "Simon Johnson", "bio": "Been fortunate to report on football since 2000 and now work for @TheAthleticFC covering #CFC in the Premier League. Views my own etc", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/SJohnsonSport"}, {"id": 267, "screen_name": "SkySportsLyall", "display_name": "Lyall Thomas", "bio": "Senior Football News Editor @SkySportsNews", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/SkySportsLyall"}, {"id": 268, "screen_name": "SkySportsNews", "display_name": "Sky Sports News", "bio": "The Official Sky Sports News X Account", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/SkySportsNews"}, {"id": 269, "screen_name": "sr_collings", "display_name": "Simon Collings", "bio": "Arsenal Reporter for The Sun. Views are mine. Email: simon.collings@the-sun.co.uk", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/sr_collings"}, {"id": 270, "screen_name": "StingFPL", "display_name": "FPL Sting", "bio": "", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/StingFPL"}, {"id": 271, "screen_name": "TheAthleticFC", "display_name": "The Athletic | Football", "bio": "Every football story that matters. Breaking news. In-depth analysis. Order Soccer 100 here: https:// bit.ly/thesoccer100", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/TheAthleticFC"}, {"id": 272, "screen_name": "TheSteinLine", "display_name": "Marc Stein", "bio": "NBA correspondent: http:// marcstein.Substack.com. Inquiries: marcstein@substack.com. Past: @nytimes @espn @dallasnews @ladailynews @sbsun @washingtonpost @ocregister", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/TheSteinLine"}, {"id": 273, "screen_name": "Thomaspartey22", "display_name": "Thomas Teye Partey", "bio": "The official account of Thomas Partey. Football player for Villarrealfc. IG: http:// instagram.com/thomaspartey5", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/Thomaspartey22"}, {"id": 274, "screen_name": "timstillman_", "display_name": "Tim Stillman", "bio": "Writer & podcaster about Arsenal @arseblog . Arsenal Women Correspondent @arseblognews . about Arsenal @arsenalvpodcast . WSL. Live for Eva. Falo", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "team_official", "reason": "命中球队官方账号关键词", "profile_url": "https://x.com/timstillman_"}, {"id": 275, "screen_name": "Tom_Morgs", "display_name": "Tom Morgan", "bio": "Sports news correspondent, @Telegraph . Stories: tom.morgan@telegraph.co.uk", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/Tom_Morgs"}, {"id": 276, "screen_name": "TomCantonMedia", "display_name": "Tom Canton", "bio": "Arsenal reporter for @Football_LDN & @MirrorFootball Host & Owner @TheGoonerTalkTv | Drum & Bass Instagram: ﹫tomcantonmedia", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/TomCantonMedia"}, {"id": 277, "screen_name": "UnderdogNBA", "display_name": "Underdog NBA", "bio": "NBA news and lineup alerts powered by @Underdog . Pick higher or lower on all of your favorite players to win cash on Underdog", "original_category": "Sports", "original_subcategory": "Football / FPL / Team Media", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/UnderdogNBA"}, {"id": 278, "screen_name": "BenDinnery", "display_name": "Ben Dinnery", "bio": "Founder of @PremierInjuries | 𝐀𝐯𝐚𝐢𝐥𝐚𝐛𝐢𝐥𝐢𝐭𝐲 & 𝐏𝐞𝐫𝐟𝐨𝐫𝐦𝐚𝐧𝐜𝐞 𝐈𝐧𝐭𝐞𝐥𝐥𝐢𝐠𝐞𝐧𝐜𝐞 | @TheAthleticUK | Enquiries ben@premierinjuries.com", "original_category": "Startup / Product", "original_subcategory": "Founder / Product / Growth", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/BenDinnery"}, {"id": 279, "screen_name": "BrianSuttererMD", "display_name": "Brian Sutterer MD", "bio": "Sports Medicine Doctor | Injury Education | YouTuber | PM&R Trained -Opinions are my own-", "original_category": "Startup / Product", "original_subcategory": "Founder / Product / Growth", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/BrianSuttererMD"}, {"id": 280, "screen_name": "FootballForeca3", "display_name": "FootballSpursFPL", "bio": "Football, Tottenham, FPL C license coach + scouting Score predictions. I like Football Laughs. Stock Market. Wisdom. Growth mindset.", "original_category": "Startup / Product", "original_subcategory": "Founder / Product / Growth", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FootballForeca3"}, {"id": 281, "screen_name": "FPL_Chuka_eng", "display_name": "FPL Čuka", "bio": "Enjoying life in FPL World and community | Owner of @FantaziMasteri", "original_category": "Startup / Product", "original_subcategory": "Founder / Product / Growth", "current_folder": "fpl", "reason": "命中 FPL / Fantasy Premier League 关键词", "profile_url": "https://x.com/FPL_Chuka_eng"}, {"id": 282, "screen_name": "JoelBlandSport", "display_name": "Joel Bland", "bio": "Work in Marketing, & Recruitment @uniofnewcastle | Odd scribble in national papers, VO for TNT Sports, Freelance here and there.Know a thing or two about #NUFC.", "original_category": "Startup / Product", "original_subcategory": "Founder / Product / Growth", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/JoelBlandSport"}, {"id": 283, "screen_name": "MattHughesMedia", "display_name": "Matt Hughes", "bio": "Global Sports Business Correspondent, The Guardian", "original_category": "Startup / Product", "original_subcategory": "Founder / Product / Growth", "current_folder": "sports_journalist", "reason": "命中体育记者 / 分析师关键词", "profile_url": "https://x.com/MattHughesMedia"}, {"id": 284, "screen_name": "PaddyKeoghAF", "display_name": "Paddy - Attacking Football", "bio": "Writer/Founder @AttackingFooty | | paddy@attackingfootball.com Used to be @OddsOnFPL", "original_category": "Startup / Product", "original_subcategory": "Founder / Product / Growth", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/PaddyKeoghAF"}, {"id": 285, "screen_name": "themagic_tophat", "display_name": "Magic hat", "bio": "Anonymous Arsenal and football fan, providing commentary on the business of football.", "original_category": "Startup / Product", "original_subcategory": "Founder / Product / Growth", "current_folder": "other", "reason": "未命中指定规则", "profile_url": "https://x.com/themagic_tophat"}, {"id": 286, "screen_name": "YossiGozlan", "display_name": "Yossi Gozlan", "bio": "NBA Salary Cap Analyst | Founder, Host, Writer, Editor, Digital Artist, & Producer of Third Apron | Pronounced \"yo-see\" | Previous Experience: @hoopshype", "original_category": "Startup / Product", "original_subcategory": "Founder / Product / Growth", "current_folder": "nba", "reason": "命中 NBA / 篮球关键词", "profile_url": "https://x.com/YossiGozlan"}];
+    const STORAGE_KEY = "following-folder-board-v2";
+
+    let draggedId = null;
+    let filterQuery = "";
+    let folders = [];
+    let users = [];
+    let activeFolderId = DEFAULT_FOLDERS[0].id;
+
+    boot();
+
+    function boot() {
+      hydrateState();
+      bindEvents();
+      render();
+    }
+
+    function bindEvents() {
+      document.getElementById("searchInput").addEventListener("input", (event) => {
+        filterQuery = event.target.value.trim().toLowerCase();
+        renderCards();
+      });
+
+      document.getElementById("addFolderBtn").addEventListener("click", addFolder);
+      document.getElementById("exportFolderBtn").addEventListener("click", exportCurrentFolder);
+      document.getElementById("resetBtn").addEventListener("click", resetAll);
+    }
+
+    function hydrateState() {
+      const saved = loadState();
+      const savedFolders = saved?.folders || [];
+      const defaultMap = new Map(DEFAULT_FOLDERS.map((folder) => [folder.id, folder]));
+      folders = [
+        ...DEFAULT_FOLDERS.map((folder) => ({ ...folder })),
+        ...savedFolders
+          .filter((folder) => !defaultMap.has(folder.id))
+          .map((folder) => ({ ...folder, custom: true })),
+      ];
+
+      const orderMap = new Map((saved?.order || []).map((screenName, index) => [screenName, index]));
+      const folderMap = new Map(Object.entries(saved?.assignments || {}));
+      users = INITIAL_USERS.map((user, index) => ({
+        ...user,
+        current_folder: folderMap.get(user.screen_name) || user.current_folder,
+        orderIndex: orderMap.has(user.screen_name) ? orderMap.get(user.screen_name) : index,
+      })).sort((a, b) => a.orderIndex - b.orderIndex);
+
+      const validFolderIds = new Set(folders.map((folder) => folder.id));
+      users.forEach((user) => {
+        if (!validFolderIds.has(user.current_folder)) {
+          user.current_folder = "other";
+        }
+      });
+
+      activeFolderId = validFolderIds.has(saved?.activeFolderId) ? saved.activeFolderId : DEFAULT_FOLDERS[0].id;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (error) {
+        console.warn("state load failed", error);
+        return null;
+      }
+    }
+
+    function saveState() {
+      const payload = {
+        folders: folders.filter((folder) => folder.custom),
+        assignments: Object.fromEntries(users.map((user) => [user.screen_name, user.current_folder])),
+        order: users.map((user) => user.screen_name),
+        activeFolderId,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    }
+
+    function resetAll() {
+      localStorage.removeItem(STORAGE_KEY);
+      filterQuery = "";
+      document.getElementById("searchInput").value = "";
+      hydrateState();
+      render();
+    }
+
+    function getFolderById(folderId) {
+      return folders.find((folder) => folder.id === folderId);
+    }
+
+    function folderUsers(folderId) {
+      return users.filter((user) => user.current_folder === folderId);
+    }
+
+    function visibleUsersInFolder(folderId) {
+      const q = filterQuery;
+      const scoped = folderUsers(folderId);
+      if (!q) return scoped;
+      return scoped.filter((user) => {
+        const haystack = [
+          user.display_name,
+          user.screen_name,
+          user.bio,
+          user.original_category,
+          user.original_subcategory,
+          user.reason,
+        ].join(" ").toLowerCase();
+        return haystack.includes(q);
+      });
+    }
+
+    function render() {
+      renderFolders();
+      renderCards();
+      updateStats();
+    }
+
+    function renderFolders() {
+      const folderList = document.getElementById("folderList");
+      folderList.innerHTML = "";
+
+      folders.forEach((folder) => {
+        const item = document.createElement("div");
+        item.className = "folder-item" + (folder.id === activeFolderId ? " active" : "");
+        item.style.setProperty("--accent", folder.accent);
+        item.dataset.folderId = folder.id;
+
+        item.addEventListener("click", () => {
+          activeFolderId = folder.id;
+          saveState();
+          render();
+        });
+
+        item.addEventListener("dragover", (event) => {
+          event.preventDefault();
+          item.classList.add("drop-target");
+        });
+
+        item.addEventListener("dragleave", () => item.classList.remove("drop-target"));
+
+        item.addEventListener("drop", (event) => {
+          event.preventDefault();
+          item.classList.remove("drop-target");
+          if (!draggedId) return;
+          moveUserToFolder(draggedId, folder.id);
+        });
+
+        const count = folderUsers(folder.id).length;
+        const removeButton = folder.custom
+          ? `<button class="folder-remove" type="button" aria-label="删除文件夹" data-remove-folder="${folder.id}">×</button>`
+          : `<span></span>`;
+
+        item.innerHTML = `
+          <div class="folder-main">
+            <span class="folder-dot"></span>
+            <span class="folder-name">${escapeHtml(folder.label)}</span>
+          </div>
+          <span class="folder-count">${count}</span>
+          ${removeButton}
+        `;
+
+        const remove = item.querySelector("[data-remove-folder]");
+        if (remove) {
+          remove.addEventListener("click", (event) => {
+            event.stopPropagation();
+            removeFolder(folder.id);
+          });
+        }
+
+        folderList.appendChild(item);
+      });
+
+      document.getElementById("folderSummary").textContent = `${folders.length} folders`;
+    }
+
+    function renderCards() {
+      const activeFolder = getFolderById(activeFolderId) || folders[0];
+      const cardGrid = document.getElementById("cardGrid");
+      const list = visibleUsersInFolder(activeFolder.id);
+
+      document.getElementById("activeFolderName").textContent = activeFolder.label;
+      document.getElementById("activeFolderMeta").textContent = `${folderUsers(activeFolder.id).length} 人`;
+      cardGrid.innerHTML = "";
+
+      if (!list.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = filterQuery ? "这个文件夹里没有匹配当前搜索的卡片。" : "这个文件夹目前是空的，把左边别的卡片拖进来。";
+        cardGrid.appendChild(empty);
+        updateStats();
+        return;
+      }
+
+      list.forEach((user) => cardGrid.appendChild(createCard(user, activeFolder)));
+      updateStats();
+    }
+
+    function updateStats() {
+      const currentUsers = folderUsers(activeFolderId);
+      const visibleUsers = visibleUsersInFolder(activeFolderId);
+      document.getElementById("totalCount").textContent = String(users.length);
+      document.getElementById("folderCount").textContent = String(currentUsers.length);
+      document.getElementById("visibleCount").textContent = String(visibleUsers.length);
+    }
+
+    function createCard(user, folder) {
+      const card = document.createElement("article");
+      card.className = "card";
+      card.draggable = true;
+      card.dataset.screenName = user.screen_name;
+      card.style.setProperty("--accent", folder.accent);
+
+      card.addEventListener("dragstart", () => {
+        draggedId = user.screen_name;
+        card.classList.add("dragging");
+      });
+
+      card.addEventListener("dragend", () => {
+        draggedId = null;
+        card.classList.remove("dragging");
+      });
+
+      const bio = user.bio || "暂无 bio";
+      const original = `${user.original_category} / ${user.original_subcategory}`;
+      card.innerHTML = `
+        <div class="card-top">
+          <div>
+            <h3 class="card-title">${escapeHtml(user.display_name)}</h3>
+            <span class="card-handle">@${escapeHtml(user.screen_name)}</span>
+            <span class="card-chip">${escapeHtml(folder.label)}</span>
+          </div>
+          <button class="toggle" type="button" aria-label="展开详情">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M6 9.5 12 15l6-5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="card-detail">
+          <p>${escapeHtml(bio)}</p>
+          <div class="detail-grid">
+            <div class="detail-item">
+              <strong>原始分类</strong>
+              ${escapeHtml(original)}
+            </div>
+            <div class="detail-item">
+              <strong>命中理由</strong>
+              ${escapeHtml(user.reason)}
+            </div>
+          </div>
+          <a class="profile-link" href="${user.profile_url}" target="_blank" rel="noreferrer">打开 X 主页</a>
+        </div>
+      `;
+
+      const toggle = () => card.classList.toggle("open");
+      card.querySelector(".toggle").addEventListener("click", (event) => {
+        event.stopPropagation();
+        toggle();
+      });
+      card.querySelector(".card-top").addEventListener("click", toggle);
+      return card;
+    }
+
+    function moveUserToFolder(screenName, folderId) {
+      const index = users.findIndex((user) => user.screen_name === screenName);
+      if (index === -1) return;
+      const [moved] = users.splice(index, 1);
+      moved.current_folder = folderId;
+      users.push(moved);
+      activeFolderId = folderId;
+      saveState();
+      render();
+    }
+
+    function addFolder() {
+      const raw = window.prompt("新文件夹名称");
+      const label = (raw || "").trim();
+      if (!label) return;
+
+      const existing = new Set(folders.map((folder) => folder.label.toLowerCase()));
+      if (existing.has(label.toLowerCase())) {
+        window.alert("这个文件夹已经存在。");
+        return;
+      }
+
+      const id = `custom_${Date.now()}`;
+      const accentPool = ["#e11d48", "#f97316", "#14b8a6", "#8b5cf6", "#0ea5e9", "#22c55e"];
+      const folder = {
+        id,
+        label,
+        accent: accentPool[folders.length % accentPool.length],
+        custom: true,
+      };
+      folders.push(folder);
+      activeFolderId = id;
+      saveState();
+      render();
+    }
+
+    function removeFolder(folderId) {
+      const folder = getFolderById(folderId);
+      if (!folder || !folder.custom) return;
+      const ok = window.confirm(`删除文件夹“${folder.label}”？其中卡片会移动到“其他”。`);
+      if (!ok) return;
+
+      users.forEach((user) => {
+        if (user.current_folder === folderId) {
+          user.current_folder = "other";
+        }
+      });
+      folders = folders.filter((item) => item.id !== folderId);
+      if (activeFolderId === folderId) {
+        activeFolderId = "other";
+      }
+      saveState();
+      render();
+    }
+
+    function exportCurrentFolder() {
+      const folder = getFolderById(activeFolderId);
+      const list = folderUsers(activeFolderId);
+      const rows = [
+        [
+          "screen_name",
+          "display_name",
+          "bio",
+          "folder_id",
+          "folder_label",
+          "original_category",
+          "original_subcategory",
+        ].join(","),
+      ];
+
+      list.forEach((user) => {
+        rows.push([
+          user.screen_name,
+          user.display_name,
+          user.bio,
+          user.current_folder,
+          folder.label,
+          user.original_category,
+          user.original_subcategory,
+        ].map(csvEscape).join(","));
+      });
+
+      const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${sanitizeFilename(folder.label)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function sanitizeFilename(value) {
+      return String(value).replace(/[\\/:*?"<>|]+/g, "_").trim() || "folder";
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function csvEscape(value) {
+      const text = String(value ?? "");
+      if (/[",\n]/.test(text)) {
+        return `"${text.replaceAll('"', '""')}"`;
+      }
+      return text;
+    }
+  </script>
+</body>
+</html>
